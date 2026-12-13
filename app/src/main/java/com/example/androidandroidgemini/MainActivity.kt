@@ -45,7 +45,7 @@ data class ChatNode(
 
 data class AppSettings(
     val apiKey: String = "",
-    val modelPreset: String = "gemini-2.5-flash",
+    val modelPreset: String = "gemini-3.5-flash-lite",
     val systemInstruction: String = "",
     val temperature: Float = 0.3f,
     val maxOutputTokens: Int = 512
@@ -54,13 +54,20 @@ data class AppSettings(
 class SettingsRepository(context: Context) {
     private val prefs = context.getSharedPreferences("gemini_settings", Context.MODE_PRIVATE)
 
-    fun load(): AppSettings = AppSettings(
-        apiKey = prefs.getString("api_key", "") ?: "",
-        modelPreset = prefs.getString("model_preset", "gemini-2.5-flash") ?: "gemini-2.5-flash",
-        systemInstruction = prefs.getString("system_instruction", "") ?: "",
-        temperature = prefs.getFloat("temperature", 0.3f),
-        maxOutputTokens = prefs.getInt("max_output_tokens", 512)
-    )
+    fun load(): AppSettings {
+        val savedModel = prefs.getString("model_preset", null)
+        val modelPreset = when (savedModel) {
+            null, "gemini-2.5-flash" -> "gemini-3.5-flash-lite"
+            else -> savedModel
+        }
+        return AppSettings(
+            apiKey = prefs.getString("api_key", "") ?: "",
+            modelPreset = modelPreset,
+            systemInstruction = prefs.getString("system_instruction", "") ?: "",
+            temperature = prefs.getFloat("temperature", 0.3f),
+            maxOutputTokens = prefs.getInt("max_output_tokens", 512)
+        )
+    }
 
     fun save(settings: AppSettings) {
         prefs.edit()
@@ -173,7 +180,7 @@ private fun Step2SettingsAndPingScreen(
     var testPrompt by remember { mutableStateOf("ping") }
     var statusText by remember { mutableStateOf("未実行") }
 
-    val presets = listOf("gemini-2.5-flash", "gemini-2.5-pro")
+    val presets = listOf("gemini-3.5-flash-lite", "gemini-2.5-pro")
     val scope = rememberCoroutineScope()
 
     Column(
